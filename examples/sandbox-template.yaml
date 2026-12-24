@@ -1,0 +1,70 @@
+# Example SandboxTemplate for the research-agent image (agent-sandbox v1.0.14).
+# Adjust the namespace to your target namespace before applying
+# (in the kavali-pi GitOps repo this would live under apps/<namespace>/).
+apiVersion: extensions.agents.x-k8s.io/v1beta1
+kind: SandboxTemplate
+metadata:
+  name: research-agent
+  namespace: research
+spec:
+  podTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: research-agent
+    spec:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: agent
+          image: ghcr.io/sorend/research-agent:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            # Optional at-template level: sandboxes work without the Secret,
+            # but gh/pi/opencode only authenticate if the keys are present.
+            - name: GH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: research-agent-secrets
+                  key: GH_TOKEN
+                  optional: true
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: research-agent-secrets
+                  key: ANTHROPIC_API_KEY
+                  optional: true
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: research-agent-secrets
+                  key: OPENAI_API_KEY
+                  optional: true
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          volumeMounts:
+            - name: home
+              mountPath: /home/agent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+  volumeClaimTemplates:
+    - metadata:
+        name: home
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        # Set to a StorageClass in your cluster, e.g. zerofs-nfs or local-path,
+        # or remove to use the cluster default.
+        # storageClassName: local-path
+        resources:
+          requests:
+            storage: 10Gi
