@@ -40,3 +40,7 @@ Once a `Sandbox` is created from the template, exec in as the agent user:
 kubectl exec -it <sandbox-pod> -- pi
 kubectl exec -it <sandbox-pod> -- opencode
 ```
+
+## Design notes
+
+- [Queue-minded orchestration for long-running research agents](docs/queue-orchestration.md) — research comparing queue+dispatcher on agent-sandbox vs Temporal, DBOS, Argo Workflows, KEDA, and Pi Durable (no implementation yet).
